@@ -16,10 +16,14 @@ See the [Integrating Meshery with Load Generators](https://docs.google.com/docum
 ### Build and run
 
 ```sh
-# fetch the wrk2 source (provides the wrk binary and lua scripts)
+# Fetch the wrk2 source. Skip this step if wrk2/ is already present:
+# `make get-wrk` clones unconditionally and fails on a non-empty directory.
 make get-wrk
 
-# build and run gowrk2 against Meshery
+# Build the wrk binary (./wrk2/wrk) from the fetched source.
+(cd wrk2 && make)
+
+# Run gowrk2 against Meshery.
 go run main.go
 ```
 
@@ -41,8 +45,46 @@ Edit `main.go` to change these values, then run `go run main.go`.
 
 ### Example output
 
-```sh
-{"AvgLatency":"98339.20","Bytes":"12606","BytesTransferPerSec":"6261.34","DurationInMicroseconds":"2013308.00","MaxLatency":"240768.00","MinLatency":"13968.00","Percentiles":[{"Count":"10","Percent":"50","Value":"83.839000"},{"Count":"15","Percent":"75","Value":"120.063000"},{"Count":"18","Percent":"90","Value":"170.751000"},{"Count":"20","Percent":"99","Value":"240.895000"},{"Count":"20","Percent":"99.9","Value":"240.895000"},{"Count":"20","Percent":"99.99","Value":"240.895000"},{"Count":"20","Percent":"99.999","Value":"240.895000"},{"Count":"20","Percent":"100","Value":"240.895000"}],"RequestsPerSec":"10.93","StdDev":"53840.26","UrlRequestCount_1":8,"UrlRequestCount_2":14,"Url_1":"https://gmail.com:443","Url_2":"https://gmail.com:443"}
+`main.go` serializes the Fortio `HTTPRunnerResults` produced by `TransformWRKToFortio` (latencies in seconds, numeric values), for example:
+
+```json
+{
+  "RunType": "HTTP",
+  "Labels": "",
+  "StartTime": "2020-01-01T00:00:00Z",
+  "RequestedQPS": "10.000000",
+  "RequestedDuration": "30s",
+  "ActualQPS": 10.93,
+  "ActualDuration": 2013308000,
+  "NumThreads": 1,
+  "DurationHistogram": {
+    "Count": 20,
+    "Min": 0.013968,
+    "Max": 0.240768,
+    "Sum": 0,
+    "Avg": 0.0983392,
+    "StdDev": 0.05384026,
+    "Data": [
+      {"Count": 10, "Percent": 50, "Start": 0, "End": 0.083839},
+      {"Count": 15, "Percent": 75, "Start": 0.083839, "End": 0.120063},
+      {"Count": 18, "Percent": 90, "Start": 0.120063, "End": 0.170751},
+      {"Count": 20, "Percent": 99, "Start": 0.170751, "End": 0.240895},
+      {"Count": 20, "Percent": 99.9, "Start": 0.240895, "End": 0.240895},
+      {"Count": 20, "Percent": 99.99, "Start": 0.240895, "End": 0.240895},
+      {"Count": 20, "Percent": 99.999, "Start": 0.240895, "End": 0.240895},
+      {"Count": 20, "Percent": 100, "Start": 0.240895, "End": 0.240895}
+    ],
+    "Percentiles": [
+      {"Percentile": 50, "Value": 0.083839},
+      {"Percentile": 75, "Value": 0.120063},
+      {"Percentile": 90, "Value": 0.170751},
+      {"Percentile": 99, "Value": 0.240895},
+      {"Percentile": 99.99, "Value": 0.240895},
+      {"Percentile": 99.999, "Value": 0.240895}
+    ]
+  },
+  "URL": "https://meshery.io/"
+}
 ```
 
 Meshery consumes this JSON through its fortio-compatible results path, so gowrk2 can be selected as a user's load generator of choice.
